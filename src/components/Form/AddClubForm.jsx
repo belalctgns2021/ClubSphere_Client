@@ -1,0 +1,268 @@
+import { useState } from "react";
+import { useMutation } from "@tanstack/react-query";
+import { useForm } from "react-hook-form";
+import useAuth from "../../hooks/useAuth";
+import useAxiosSecure from "../../hooks/useAxiosSecure";
+import toast from "react-hot-toast";
+import { formatDate, imageUpload } from "./../../utils/index";
+import { TbFidgetSpinner } from "react-icons/tb";
+
+const AddClubForm = () => {
+  const { user } = useAuth();
+  const axiosSecure = useAxiosSecure();
+  const [loading, setLoading] = useState(false);
+
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+    reset,
+  } = useForm();
+
+  const { mutateAsync } = useMutation({
+    mutationFn: async (payload) => await axiosSecure.post(`/clubs`, payload),
+    onSuccess: () => {
+      toast.success("New Club Added Successful!");
+      reset();
+    },
+    onError: (error) => {
+      console.log(error);
+      toast.error("Failed to add club.");
+    },
+  });
+
+  const onSubmit = async (data) => {
+    setLoading(true);
+
+    try {
+      const currentIsoDate = new Date().toISOString();
+      const { date, time } = formatDate(currentIsoDate);
+      const createdAt = `${date} at ${time}`;
+
+      const {
+        name,
+        location,
+        category,
+        membershipFee,
+        managerEmail,
+        description,
+        image,
+        managerName,
+      } = data;
+
+      const imageFile = image[0];
+      const imageURL = await imageUpload(imageFile);
+
+      const clubData = {
+        clubName: name,
+        membershipFee: membershipFee,
+        description,
+        category,
+        bannerImage: imageURL,
+        location,
+        managerName,
+        managerEmail,
+        status: "pending",
+        createdAt,
+        manager: {
+          image: user?.photoURL,
+          name: user?.displayName,
+          email: user?.email,
+        },
+      };
+
+      await mutateAsync(clubData);
+    } catch (error) {
+      console.error("Club Submission Error:", error);
+      toast.error("Something went wrong!");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="w-full flex flex-col justify-center items-center text-gray-800 rounded-xl bg-gray-50 my-20 md:my-0 md:min-h-screen md:px-10">
+      <form
+        onSubmit={handleSubmit(onSubmit)}
+        className="border rounded-xl border-gray-200 w-full md:w-5/6 max-w-7xl p-5"
+      >
+        <div className="w-full">
+          <div className="space-y-4 w-full">
+            {/* Club Name + MembarShip Fee */}
+            <div className="space-y-1 flex gap-2">
+              {/* Club Name */}
+              <div className="space-y-1 text-lg w-full">
+                <label htmlFor="name" className="block text-gray-600">
+                  Club Name
+                </label>
+                <input
+                  className="w-full px-3 py-2 border rounded-md border-gray-300 bg-gray-100 focus:outline-none focus:ring-2 focus:ring-sky-300 focus:border-sky-300 text-gray-900"
+                  type="text"
+                  placeholder="Club Name"
+                  {...register("name", { required: true })}
+                />
+                {errors.name && (
+                  <p className="text-red-500 text-base">
+                    Club Name is Required!
+                  </p>
+                )}
+              </div>
+
+              {/* MembarShip Fee */}
+              <div className="space-y-1 text-lg w-full">
+                <label htmlFor="membershipFee" className="block text-gray-600 ">
+                  Membership Fee
+                </label>
+                <input
+                  className="w-full px-3 py-2 border rounded-md border-gray-300 bg-gray-100 focus:outline-none focus:ring-2 focus:ring-sky-300 focus:border-sky-300 text-gray-900"
+                  type="number"
+                  placeholder="Membership Fee"
+                  {...register("membershipFee", { required: true })}
+                />
+                {errors.membershipFee && (
+                  <p className="text-red-500 text-base">
+                    Membership Fee is Required!
+                  </p>
+                )}
+              </div>
+            </div>
+
+            {/* Location + Category */}
+            <div className="flex gap-2 w-full">
+              {/* Location*/}
+              <div className="space-y-1 text-lg w-full">
+                <label htmlFor="location" className="block text-gray-600 ">
+                  Location
+                </label>
+                <input
+                  className="w-full px-3 py-2 border rounded-md border-gray-300 bg-gray-100 focus:outline-none focus:ring-2 focus:ring-sky-300 focus:border-sky-300 text-gray-900"
+                  type="text"
+                  placeholder="Location"
+                  {...register("location", { required: true })}
+                />
+                {errors.location && (
+                  <p className="text-red-500 text-base">
+                    Location is Required!
+                  </p>
+                )}
+              </div>
+
+              {/* Category */}
+              <div className="space-y-1 text-lg w-full">
+                <label htmlFor="category" className="block text-gray-600 ">
+                  Category
+                </label>
+                <select
+                  className="w-full px-3 py-3 border rounded-md border-gray-300 bg-gray-100 focus:outline-none focus:ring-2 focus:ring-sky-300 focus:border-sky-300 text-gray-900"
+                  {...register("category", { required: true })}
+                >
+                  <option value="">All Category</option>
+                  <option value="Technology">Technology & Coding</option>
+                  <option value="Art & Creative">Art & Creative Design</option>
+                  <option value="Sports & Fitness">Sports & Fitness</option>
+                  <option value="Education">Education & Academics</option>
+                  <option value="Health">Health & Wellness</option>
+                  <option value="Music">Music & Performance</option>
+                  <option value="Books / Reading">Books & Reading</option>
+                  <option value="Gaming">Gaming</option>
+                  <option value="Science">Science & Research</option>
+                  <option value="Arts & Culture">Arts & Culture</option>
+                  <option value="Career">Career & Business</option>
+                  <option value="Finance">Finance & Investing</option>
+                  <option value="Photography">Photography & Film</option>
+                  <option value="Nature / Gardening">Nature & Gardening</option>
+                  <option value="Food / Cooking">Food & Cooking</option>
+                </select>
+                {errors.category && (
+                  <p className="text-red-500 text-base">
+                    Category is Required!
+                  </p>
+                )}
+              </div>
+            </div>
+
+            {/* Manager info (Disabled) */}
+            <div className="flex justify-between gap-2 w-full">
+              <div className="space-y-1 text-lg w-full">
+                <label className="block text-gray-600">Manager Name</label>
+                <input
+                  className="w-full px-3 py-2 border rounded-md border-gray-300 bg-gray-100 focus:outline-none text-gray-900"
+                  type="text"
+                  disabled
+                  defaultValue={user?.displayName}
+                  {...register("managerName")}
+                />
+              </div>
+              <div className="space-y-1 text-lg w-full">
+                <label className="block text-gray-600">Manager Email</label>
+                <input
+                  className="w-full px-3 py-2 border rounded-md border-gray-300 bg-gray-100 focus:outline-none text-gray-900"
+                  type="text"
+                  disabled
+                  defaultValue={user?.email}
+                  {...register("managerEmail")}
+                />
+              </div>
+            </div>
+
+            {/* Description */}
+            <div className="space-y-1 text-lg w-full">
+              <label htmlFor="description" className="block text-gray-600">
+                Description
+              </label>
+              <textarea
+                placeholder="Write Club description here..."
+                className="w-full px-3 py-2 border rounded-md border-gray-300 bg-gray-100 focus:outline-none focus:ring-2 focus:ring-sky-300 focus:border-sky-300 text-gray-900 h-32"
+                {...register("description", { required: true })}
+              ></textarea>
+              {errors.description && (
+                <p className="text-red-500 text-base">
+                  Club Description is Required!
+                </p>
+              )}
+            </div>
+
+            {/* Image Upload */}
+            <div className="w-full m-auto rounded-lg grow">
+              <div className="file_upload px-5 py-3 relative border-4 border-dotted border-sky-300 rounded-lg">
+                <div className="flex flex-col w-max mx-auto text-center">
+                  <label>
+                    <input
+                      className="hidden"
+                      type="file"
+                      accept="image/*"
+                      {...register("image", { required: true })}
+                    />
+                    <div className="border-gray-200 border rounded font-semibold cursor-pointer p-1 px-3 hover:bg-sky-500 hover:text-white transition">
+                      Upload Club Image
+                    </div>
+                  </label>
+                  {errors.image && (
+                    <p className="text-red-500 text-base">Image is Required!</p>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Submit Button */}
+            <button
+              type="submit"
+              disabled={loading}
+              className={`w-full cursor-pointer p-2 mt-5 text-center font-medium text-xl text-white transition duration-200 rounded shadow-md ${
+                loading ? "bg-gray-400" : "bg-sky-700 hover:bg-pink-700"
+              }`}
+            >
+              {loading ? (
+                <TbFidgetSpinner className="animate-spin m-auto" />
+              ) : (
+                "Add Club"
+              )}
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  );
+};
+
+export default AddClubForm;
